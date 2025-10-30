@@ -10,7 +10,7 @@ import {
   ElRadioGroup
 } from "element-plus";
 import { message } from "@/utils/message";
-import { platformApi } from "../utils/api";
+import { platformApi } from "@/api/virt_center";
 
 export interface CredentialDialogProps {
   /** 平台 ID */

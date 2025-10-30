@@ -28,9 +28,9 @@ const handleCredentialSuccess = () => {
   <div>
     <RePlusPage
       ref="tableRef"
+      :add-or-edit-options="addOrEditOptions"
       :api="api"
       :auth="auth"
-      :add-or-edit-options="addOrEditOptions"
       :list-columns-format="listColumnsFormat"
       :operationButtonsProps="operationButtonsProps"
     />
