@@ -250,7 +250,7 @@ export function usePlatform(tableRef: Ref) {
           };
           break;
         // 隐藏次要字段，详细信息在详情页查看
-        case "id":
+        case "pk":
         case "port":
         case "is_ssl":
         case "ssl_verify":

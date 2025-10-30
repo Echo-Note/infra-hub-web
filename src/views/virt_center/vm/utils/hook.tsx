@@ -87,28 +87,36 @@ export function useVirtualMachine(tableRef: Ref) {
   const listColumnsFormat = (columns: PageTableColumn[]) => {
     columns.forEach(column => {
       switch (column.prop) {
-        case "status_display":
-          column["cellRenderer"] = ({ row }) => {
-            const statusMap = {
-              0: "info",
-              1: "success",
-              2: "warning",
-              3: "warning",
-              4: "primary",
-              5: "danger",
-              6: "danger"
-            };
-            return h(
-              ElTag,
-              {
-                type: statusMap[row.status] || "info"
-              },
-              () => row.status_display
-            );
-          };
+        case "pk":
+        case "platform":
+        case "host":
+        case "status":
+        case "status_display": // 隐藏运行状态，只保留电源状态
+        case "power_state":
+        case "os_type":
+        case "uuid":
+        case "tags":
+        case "cpu_usage_percent":
+        case "memory_usage_percent":
+        case "network_usage_kbps":
+        case "disk_usage_iops":
+        case "created_time":
+        case "updated_time":
+          column.hide = true;
+          break;
+        case "name":
+          column.minWidth = 160;
+          break;
+        case "platform_name":
+          column.minWidth = 100;
+          break;
+        case "host_name":
+          column.minWidth = 130;
           break;
         case "power_state_display":
+          column.minWidth = 90;
           column["cellRenderer"] = ({ row }) => {
+            const powerValue = row.power_state?.value ?? row.power_state;
             const typeMap = {
               poweredOn: "success",
               poweredOff: "info",
@@ -117,36 +125,64 @@ export function useVirtualMachine(tableRef: Ref) {
             return h(
               ElTag,
               {
-                type: typeMap[row.power_state] || "info"
+                type: typeMap[powerValue] || "info",
+                effect: "plain"
               },
-              () => row.power_state_display
+              () => row.power_state_display || row.power_state?.label || "-"
             );
           };
           break;
+        case "os_type_display":
+          column.minWidth = 120;
+          break;
         case "is_template":
+          column.minWidth = 80;
           column["cellRenderer"] = ({ row }) => {
             return h(
               ElTag,
               {
-                type: row.is_template ? "primary" : "info"
+                type: row.is_template ? "primary" : "info",
+                effect: "plain"
               },
               () => (row.is_template ? "是" : "否")
             );
           };
           break;
-        case "cpu_usage_percent":
+        case "cpu_num":
+          column.minWidth = 80;
           column["cellRenderer"] = ({ row }) => {
-            return `${row.cpu_usage_percent?.toFixed(2) || 0}%`;
-          };
-          break;
-        case "memory_usage_percent":
-          column["cellRenderer"] = ({ row }) => {
-            return `${row.memory_usage_percent?.toFixed(2) || 0}%`;
+            return `${row.cpu_num} vCPU`;
           };
           break;
         case "memory_mb":
+          column.minWidth = 90;
           column["cellRenderer"] = ({ row }) => {
-            return `${(row.memory_mb / 1024).toFixed(2)} GB`;
+            return `${(row.memory_mb / 1024).toFixed(1)} GB`;
+          };
+          break;
+        case "disk_total_gb":
+          column.minWidth = 100;
+          column["cellRenderer"] = ({ row }) => {
+            return `${row.disk_total_gb?.toFixed(1) || 0} GB`;
+          };
+          break;
+        case "ip_address":
+          column.minWidth = 130;
+          column["cellRenderer"] = ({ row }) => {
+            return row.ip_address || "-";
+          };
+          break;
+        case "is_active":
+          column.minWidth = 80;
+          column["cellRenderer"] = ({ row }) => {
+            return h(
+              ElTag,
+              {
+                type: row.is_active ? "success" : "info",
+                effect: "plain"
+              },
+              () => (row.is_active ? "启用" : "禁用")
+            );
           };
           break;
       }
@@ -205,38 +241,47 @@ export function useVirtualMachine(tableRef: Ref) {
   const operationButtonsProps = shallowRef<OperationProps>({
     width: 280,
     buttons: [
-      { code: "edit", show: auth.update },
-      { code: "detail", show: auth.retrieve },
+      { code: "edit" },
+      { code: "detail" },
       {
         code: "power_on",
         text: "开机",
-        props: ({ row }) => ({
-          type: "success",
-          size: "small",
-          disabled: row.power_state !== "poweredOff"
-        }),
+        props: ({ row }) => {
+          const powerState = row.power_state?.value ?? row.power_state;
+          return {
+            type: "success",
+            size: "small",
+            disabled: powerState !== "poweredOff"
+          };
+        },
         onClick: ({ row }) => operateVM(row, "power_on"),
         show: auth.operate
       },
       {
         code: "power_off",
         text: "关机",
-        props: ({ row }) => ({
-          type: "warning",
-          size: "small",
-          disabled: row.power_state !== "poweredOn"
-        }),
+        props: ({ row }) => {
+          const powerState = row.power_state?.value ?? row.power_state;
+          return {
+            type: "warning",
+            size: "small",
+            disabled: powerState !== "poweredOn"
+          };
+        },
         onClick: ({ row }) => operateVM(row, "power_off"),
         show: auth.operate
       },
       {
         code: "reboot",
         text: "重启",
-        props: ({ row }) => ({
-          type: "warning",
-          size: "small",
-          disabled: row.power_state !== "poweredOn"
-        }),
+        props: ({ row }) => {
+          const powerState = row.power_state?.value ?? row.power_state;
+          return {
+            type: "warning",
+            size: "small",
+            disabled: powerState !== "poweredOn"
+          };
+        },
         onClick: ({ row }) => operateVM(row, "reboot"),
         show: auth.operate
       },
@@ -250,15 +295,12 @@ export function useVirtualMachine(tableRef: Ref) {
         onClick: ({ row }) => syncVM(row),
         show: auth.sync
       },
-      { code: "delete", show: auth.destroy }
+      { code: "delete" }
     ]
   });
 
   const tableBarButtonsProps = shallowRef<OperationProps>({
-    buttons: [
-      { code: "add", show: auth.create },
-      { code: "delete", show: auth.batchDestroy }
-    ]
+    buttons: [{ code: "add" }, { code: "delete" }]
   });
 
   return {
