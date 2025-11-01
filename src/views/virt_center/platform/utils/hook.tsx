@@ -21,7 +21,7 @@ import Connection from "~icons/ep/connection";
 import Refresh from "~icons/ep/refresh";
 import Key from "~icons/ep/key";
 import { message } from "@/utils/message";
-
+import View from "~icons/ep/view";
 export function usePlatform(tableRef: Ref) {
   const api = reactive(platformApi);
   const auth = reactive({
@@ -107,8 +107,29 @@ export function usePlatform(tableRef: Ref) {
    */
   const operationButtonsProps = shallowRef<OperationProps>({
     width: 280,
-    showNumber: 3,
+    showNumber: 4,
     buttons: [
+      {
+        code: "update",
+        show: false
+      },
+      {
+        code: "delete",
+        show: false
+      },
+      {
+        text: "查看详情",
+        code: "detail",
+        props: {
+          type: "primary",
+          icon: useRenderIcon(View),
+          link: true
+        },
+        onClick: ({ row }) => {
+          tableRef.value.handleDetail(row);
+        },
+        show: true
+      },
       {
         text: "测试连接",
         code: "testConnection",

@@ -1,22 +1,26 @@
 import type { Ref } from "vue";
 import { getCurrentInstance, h, reactive, ref, shallowRef } from "vue";
 import { hostApi, platformApi } from "@/api/virt_center";
-import { getDefaultAuths, hasAuth } from "@/router/utils";
+import { getDefaultAuths } from "@/router/utils";
 import { message } from "@/utils/message";
 import type {
   OperationProps,
   PageTableColumn,
   RePlusPageProps
 } from "@/components/RePlusPage";
-import { ElMessageBox, ElProgress, ElTag } from "element-plus";
+import { ElMessageBox, ElProgress, ElTag, ElTooltip } from "element-plus";
+import { InfoFilled } from "@element-plus/icons-vue";
+import { useRenderIcon } from "@/components/ReIcon/src/hooks";
+import View from "~icons/ep/view";
 
 export function useHost(tableRef: Ref) {
   const api = reactive(hostApi);
 
   const auth = reactive({
-    ...getDefaultAuths(getCurrentInstance()),
-    operate: hasAuth("operate:Host"),
-    sync: hasAuth("sync:Host")
+    operate: false,
+    sync: false,
+    ...getDefaultAuths(getCurrentInstance(), ["operate", "sync"]),
+    edit: false // 禁用编辑按钮
   });
 
   const platformOptions = ref([]);
@@ -108,7 +112,7 @@ export function useHost(tableRef: Ref) {
           column.minWidth = 100;
           break;
         case "cpu_cores":
-          column.minWidth = 90;
+          column.minWidth = 110;
           column["cellRenderer"] = ({ row }) => {
             return `${row.cpu_cores}核/${row.cpu_threads}线程`;
           };
@@ -168,8 +172,58 @@ export function useHost(tableRef: Ref) {
             );
           };
           break;
+        case "vendor":
+          // 将 vendor 列改造成扩展信息列
+          column.label = "扩展信息";
+          column.minWidth = 120;
+          column.hide = false;
+          column["cellRenderer"] = ({ row }) => {
+            const tooltipContent = h("div", { style: { lineHeight: "1.8" } }, [
+              h("div", [h("strong", "厂商："), row.vendor || "-"]),
+              h("div", [h("strong", "型号："), row.model || "-"]),
+              h("div", [h("strong", "主机名："), row.hostname || "-"]),
+              h("div", [h("strong", "数据中心："), row.datacenter_name || "-"]),
+              h("div", [h("strong", "ESXi版本："), row.esxi_version || "-"])
+            ]);
+
+            return h(
+              ElTooltip,
+              {
+                content: "",
+                placement: "top",
+                effect: "light",
+                rawContent: true
+              },
+              {
+                default: () =>
+                  h(
+                    "span",
+                    {
+                      style: {
+                        cursor: "pointer",
+                        color: "#409eff",
+                        display: "flex",
+                        alignItems: "center",
+                        justifyContent: "center"
+                      }
+                    },
+                    [
+                      h(InfoFilled, { style: { fontSize: "18px" } }),
+                      h("span", { style: { marginLeft: "4px" } }, "查看详情")
+                    ]
+                  ),
+                content: () => tooltipContent
+              }
+            );
+          };
+          break;
+        case "model":
+          // model 列隐藏，因为已经在扩展信息中显示
+          column.hide = true;
+          break;
       }
     });
+
     return columns;
   };
 
@@ -220,38 +274,53 @@ export function useHost(tableRef: Ref) {
   };
 
   const operationButtonsProps = shallowRef<OperationProps>({
-    width: 280,
+    width: 320,
+    showNumber: 3,
     buttons: [
-      { code: "edit" },
-      { code: "detail" },
       {
-        code: "enter_maintenance",
+        text: "查看详情",
+        code: "detail",
+        props: {
+          type: "primary",
+          icon: useRenderIcon(View),
+          link: true
+        },
+        onClick: ({ row }) => {
+          tableRef.value.handleDetail(row);
+        },
+        show: true
+      },
+      {
         text: "进入维护",
+        code: "enter_maintenance",
         props: ({ row }) => ({
           type: "warning",
           size: "small",
-          disabled: row.in_maintenance
+          disabled: row.in_maintenance,
+          link: true
         }),
         onClick: ({ row }) => operateHost(row, "enter_maintenance"),
         show: auth.operate
       },
       {
-        code: "exit_maintenance",
         text: "退出维护",
+        code: "exit_maintenance",
         props: ({ row }) => ({
           type: "success",
           size: "small",
-          disabled: !row.in_maintenance
+          disabled: !row.in_maintenance,
+          link: true
         }),
         onClick: ({ row }) => operateHost(row, "exit_maintenance"),
         show: auth.operate
       },
       {
-        code: "sync",
         text: "同步",
+        code: "sync",
         props: {
           type: "primary",
-          size: "small"
+          size: "small",
+          link: true
         },
         onClick: ({ row }) => syncHost(row),
         show: auth.sync
