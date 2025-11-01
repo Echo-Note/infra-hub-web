@@ -66,6 +66,7 @@ const {
   operationButtons,
   handleReset,
   handleSearch,
+  handleDetail,
   getSelectPks,
   getPageColumn,
   handleGetData,
@@ -90,6 +91,7 @@ defineExpose({
   getSelectPks,
   getPageColumn,
   handleGetData,
+  handleDetail,
   handleAddOrEdit
 });
 </script>

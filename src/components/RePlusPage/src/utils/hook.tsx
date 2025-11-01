@@ -549,6 +549,7 @@ export function usePlusPage(emit: any, tableRef: Ref, props: RePlusPageProps) {
     operationButtons,
     handleReset,
     handleSearch,
+    handleDetail,
     getSelectPks,
     getPageColumn,
     handleGetData,
