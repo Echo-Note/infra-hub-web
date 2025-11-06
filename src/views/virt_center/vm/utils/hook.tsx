@@ -1,7 +1,7 @@
 import type { Ref } from "vue";
 import { getCurrentInstance, h, reactive, ref, shallowRef } from "vue";
 import { hostApi, platformApi, vmApi } from "@/api/virt_center";
-import { getDefaultAuths, hasAuth } from "@/router/utils";
+import { getDefaultAuths } from "@/router/utils";
 import { message } from "@/utils/message";
 import type {
   OperationProps,
@@ -9,14 +9,17 @@ import type {
   RePlusPageProps
 } from "@/components/RePlusPage";
 import { ElMessageBox, ElTag } from "element-plus";
+import { useRenderIcon } from "@/components/ReIcon/src/hooks";
+import View from "~icons/ep/view";
 
 export function useVirtualMachine(tableRef: Ref) {
   const api = reactive(vmApi);
 
   const auth = reactive({
-    ...getDefaultAuths(getCurrentInstance()),
-    operate: hasAuth("operate:VirtualMachine"),
-    sync: hasAuth("sync:VirtualMachine")
+    operate: false,
+    sync: false,
+    ...getDefaultAuths(getCurrentInstance(), ["operate", "sync"]),
+    edit: false // 禁用编辑按钮
   });
 
   const platformOptions = ref([]);
@@ -241,13 +244,28 @@ export function useVirtualMachine(tableRef: Ref) {
   const operationButtonsProps = shallowRef<OperationProps>({
     width: 280,
     buttons: [
-      { code: "edit" },
-      { code: "detail" },
+      {
+        code: "update",
+        show: false
+      },
+      {
+        text: "查看详情",
+        code: "detail",
+        props: {
+          type: "primary",
+          icon: useRenderIcon(View),
+          link: true
+        },
+        onClick: ({ row }) => {
+          tableRef.value.handleDetail(row);
+        },
+        show: true
+      },
       {
         code: "power_on",
         text: "开机",
         props: ({ row }) => {
-          const powerState = row.power_state?.value ?? row.power_state;
+          const powerState = row?.power_state?.value ?? row?.power_state;
           return {
             type: "success",
             size: "small",
@@ -255,13 +273,13 @@ export function useVirtualMachine(tableRef: Ref) {
           };
         },
         onClick: ({ row }) => operateVM(row, "power_on"),
-        show: auth.operate
+        show: true // 临时显示，后续需要配置权限 operateVm:VirtualMachine
       },
       {
         code: "power_off",
         text: "关机",
         props: ({ row }) => {
-          const powerState = row.power_state?.value ?? row.power_state;
+          const powerState = row?.power_state?.value ?? row?.power_state;
           return {
             type: "warning",
             size: "small",
@@ -269,13 +287,13 @@ export function useVirtualMachine(tableRef: Ref) {
           };
         },
         onClick: ({ row }) => operateVM(row, "power_off"),
-        show: auth.operate
+        show: true // 临时显示，后续需要配置权限 operateVm:VirtualMachine
       },
       {
         code: "reboot",
         text: "重启",
         props: ({ row }) => {
-          const powerState = row.power_state?.value ?? row.power_state;
+          const powerState = row?.power_state?.value ?? row?.power_state;
           return {
             type: "warning",
             size: "small",
@@ -283,7 +301,7 @@ export function useVirtualMachine(tableRef: Ref) {
           };
         },
         onClick: ({ row }) => operateVM(row, "reboot"),
-        show: auth.operate
+        show: true // 临时显示，后续需要配置权限 operateVm:VirtualMachine
       },
       {
         code: "sync",
@@ -293,7 +311,7 @@ export function useVirtualMachine(tableRef: Ref) {
           size: "small"
         },
         onClick: ({ row }) => syncVM(row),
-        show: auth.sync
+        show: true // 临时显示，后续需要配置权限 syncVm:VirtualMachine
       },
       { code: "delete" }
     ]

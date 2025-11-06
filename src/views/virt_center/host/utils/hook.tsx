@@ -247,7 +247,7 @@ export function useHost(tableRef: Ref) {
         }
       );
 
-      const res = await hostApi.operate(row.id, { operation });
+      const res = await hostApi.operate(row.pk, { operation });
       if (res.code === 1000) {
         message("操作成功", { type: "success" });
         tableRef.value?.handleGetData();
@@ -262,7 +262,7 @@ export function useHost(tableRef: Ref) {
   // 同步主机
   const syncHost = async (row: any) => {
     try {
-      const res = await hostApi.sync(row.id);
+      const res = await hostApi.sync(row.pk);
       if (res.code === 1000) {
         message("同步任务已启动", { type: "success" });
       } else {
@@ -277,6 +277,10 @@ export function useHost(tableRef: Ref) {
     width: 320,
     showNumber: 3,
     buttons: [
+      {
+        code: "update",
+        show: false
+      },
       {
         text: "查看详情",
         code: "detail",
@@ -296,11 +300,12 @@ export function useHost(tableRef: Ref) {
         props: ({ row }) => ({
           type: "warning",
           size: "small",
-          disabled: row.in_maintenance,
+          disabled: row?.in_maintenance,
           link: true
         }),
         onClick: ({ row }) => operateHost(row, "enter_maintenance"),
-        show: auth.operate
+
+        show: true // 临时显示，后续需要配置权限 operateHost:VirtCenterHost
       },
       {
         text: "退出维护",
@@ -308,11 +313,11 @@ export function useHost(tableRef: Ref) {
         props: ({ row }) => ({
           type: "success",
           size: "small",
-          disabled: !row.in_maintenance,
+          disabled: !row?.in_maintenance,
           link: true
         }),
         onClick: ({ row }) => operateHost(row, "exit_maintenance"),
-        show: auth.operate
+        show: true // 临时显示，后续需要配置权限 operateHost:VirtCenterHost
       },
       {
         text: "同步",
@@ -323,7 +328,7 @@ export function useHost(tableRef: Ref) {
           link: true
         },
         onClick: ({ row }) => syncHost(row),
-        show: auth.sync
+        show: true // 临时显示，后续需要配置权限 syncHost:VirtCenterHost
       },
       { code: "delete" }
     ]
